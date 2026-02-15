@@ -12,14 +12,53 @@ enum UserRole {
   ADMIN
 }
 
+enum ReservationStatus {
+  RESERVE
+  CANCELLED
+}
+
 model User {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique
-  passwordHash String   @map("password_hash")
+  id           Int                         @id @default(autoincrement())
+  email        String                      @unique
+  passwordHash String                      @map("password_hash")
   name         String?
-  role         UserRole @default(CUSTOMER)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  role         UserRole                    @default(CUSTOMER)
+  createdAt    DateTime                    @default(now()) @map("created_at")
+  updatedAt    DateTime                    @updatedAt @map("updated_at")
+  reservations ConcertReserveTransaction[]
 
   @@map("users")
+}
+
+model Concert {
+  id             Int      @id @default(autoincrement())
+  title          String
+  description    String?
+  totalSeats     Int      @map("total_seats")
+  availableSeats Int      @map("available_seats")
+  isDelete       Boolean  @map("is_delete")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  reservations ConcertReserveTransaction[]
+
+  @@map("concerts")
+}
+
+model ConcertReserveTransaction {
+  id         Int               @id @default(autoincrement())
+  concertId  Int               @map("concert_id")
+  userId     Int               @map("user_id")
+  status     ReservationStatus @default(RESERVE)
+  reservedAt DateTime          @default(now()) @map("reserved_at")
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+
+  concert Concert @relation(fields: [concertId], references: [id], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([concertId, userId])
+  @@index([concertId, status])
+  @@index([userId, status])
+  @@map("concert_reserve_transactions")
 }
