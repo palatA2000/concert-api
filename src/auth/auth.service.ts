@@ -4,6 +4,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
@@ -43,7 +44,7 @@ export class AuthService {
       },
     });
 
-    const accessToken = await this.signToken(user.id, user.email);
+    const accessToken = await this.signToken(user.id, user.email, user.role);
 
     return { accessToken, user };
   }
@@ -73,7 +74,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const accessToken = await this.signToken(user.id, user.email);
+    const accessToken = await this.signToken(user.id, user.email, user.role);
 
     return {
       accessToken,
@@ -87,7 +88,7 @@ export class AuthService {
     };
   }
 
-  private async signToken(userId: number, email: string) {
-    return this.jwtService.signAsync({ sub: userId, email });
+  private async signToken(userId: number, email: string, role: UserRole) {
+    return this.jwtService.signAsync({ sub: userId, email, role });
   }
 }

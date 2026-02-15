@@ -27,7 +27,7 @@ export class ConcertService {
   async findAll() {
     return this.prisma.concert.findMany({
       where: { isDelete: false },
-      orderBy: [{ startAt: 'asc' }, { id: 'asc' }],
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
   }
 
