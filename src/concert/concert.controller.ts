@@ -7,6 +7,8 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Req,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { AdminRoleGuard } from '../auth/guards/admin-role.guard';
@@ -14,6 +16,12 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateConcertDto } from './dto/create-concert.dto';
 import { UpdateConcertDto } from './dto/update-concert.dto';
 import { ConcertService } from './concert.service';
+
+type RequestWithUser = {
+  user?: {
+    sub?: number;
+  };
+};
 
 @UseGuards(JwtAuthGuard)
 @Controller('concerts')
@@ -31,6 +39,13 @@ export class ConcertController {
     return this.concertService.findAll();
   }
 
+  @Get('active')
+  findActive(@Req() request: RequestWithUser) {
+    const userId = this.getUserId(request);
+
+    return this.concertService.findActiveForCustomer(userId);
+  }
+
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.concertService.findOne(id);
@@ -46,5 +61,15 @@ export class ConcertController {
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.concertService.remove(id);
+  }
+
+  private getUserId(request: RequestWithUser) {
+    const userId = request.user?.sub;
+
+    if (!userId) {
+      throw new UnauthorizedException('Invalid token payload');
+    }
+
+    return userId;
   }
 }

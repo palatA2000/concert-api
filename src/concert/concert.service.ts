@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, ReservationStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateConcertDto } from './dto/create-concert.dto';
 import { UpdateConcertDto } from './dto/update-concert.dto';
@@ -29,6 +29,29 @@ export class ConcertService {
       where: { isDelete: false },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
+  }
+
+  async findActiveForCustomer(userId: number) {
+    const concerts = await this.prisma.concert.findMany({
+      where: { isDelete: false },
+      include: {
+        reservations: {
+          where: {
+            userId,
+            status: ReservationStatus.RESERVE,
+          },
+          select: { id: true },
+          take: 1,
+        },
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+
+    return concerts.map(({ reservations, ...concert }) => ({
+      ...concert,
+      isReserved: reservations.length > 0,
+      isOutOfSeat: concert.availableSeats <= 0,
+    }));
   }
 
   async findOne(id: number) {
