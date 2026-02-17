@@ -41,12 +41,29 @@ describe('ConcertController', () => {
   });
 
   it('delegates findAll to service', async () => {
-    concertService.findAll.mockResolvedValue([{ id: 1 }]);
+    const query = { page: 2, limit: 5 };
+    concertService.findAll.mockResolvedValue({
+      data: [{ id: 1 }],
+      pagination: {
+        page: 2,
+        limit: 5,
+        total: 12,
+        totalPages: 3,
+      },
+    });
 
-    const result = await controller.findAll();
+    const result = await controller.findAll(query);
 
-    expect(concertService.findAll).toHaveBeenCalled();
-    expect(result).toEqual([{ id: 1 }]);
+    expect(concertService.findAll).toHaveBeenCalledWith(query);
+    expect(result).toEqual({
+      data: [{ id: 1 }],
+      pagination: {
+        page: 2,
+        limit: 5,
+        total: 12,
+        totalPages: 3,
+      },
+    });
   });
 
   it('delegates findActive to service with user id from request payload', async () => {

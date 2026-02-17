@@ -6,6 +6,7 @@ import {
 import { Prisma, ReservationStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateConcertDto } from './dto/create-concert.dto';
+import { GetConcertsQueryDto } from './dto/get-concerts-query.dto';
 import { UpdateConcertDto } from './dto/update-concert.dto';
 
 @Injectable()
@@ -24,11 +25,34 @@ export class ConcertService {
     });
   }
 
-  async findAll() {
-    return this.prisma.concert.findMany({
-      where: { isDelete: false },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    });
+  async findAll(query: GetConcertsQueryDto) {
+    const page = query.page;
+    const limit = query.limit;
+    const skip = (page - 1) * limit;
+
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.concert.findMany({
+        where: { isDelete: false },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: limit,
+        skip,
+      }),
+      this.prisma.concert.count({
+        where: { isDelete: false },
+      }),
+    ]);
+
+    const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
+
+    return {
+      data: rows,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+      },
+    };
   }
 
   async findActiveForCustomer(userId: number) {

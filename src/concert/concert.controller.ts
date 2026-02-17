@@ -11,12 +11,14 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { AdminRoleGuard } from '../auth/guards/admin-role.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateConcertDto } from './dto/create-concert.dto';
+import { GetConcertsQueryDto } from './dto/get-concerts-query.dto';
 import { UpdateConcertDto } from './dto/update-concert.dto';
 import { ConcertService } from './concert.service';
 
@@ -34,8 +36,8 @@ export class ConcertController extends BaseAuthController {
   }
 
   @Get()
-  findAll() {
-    return this.concertService.findAll();
+  findAll(@Query() query: GetConcertsQueryDto) {
+    return this.concertService.findAll(query);
   }
 
   @Get('active')

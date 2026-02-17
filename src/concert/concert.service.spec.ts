@@ -4,9 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ConcertService } from './concert.service';
 
 type PrismaMock = {
+  $transaction: jest.Mock;
   concert: {
     create: jest.Mock;
     findMany: jest.Mock;
+    count: jest.Mock;
     findUnique: jest.Mock;
     update: jest.Mock;
   };
@@ -18,9 +20,11 @@ describe('ConcertService', () => {
 
   beforeEach(() => {
     prisma = {
+      $transaction: jest.fn(),
       concert: {
         create: jest.fn(),
         findMany: jest.fn(),
+        count: jest.fn(),
         findUnique: jest.fn(),
         update: jest.fn(),
       },
@@ -52,14 +56,34 @@ describe('ConcertService', () => {
     expect(result).toEqual(created);
   });
 
-  it('returns all active concerts ordered by createdAt and id', async () => {
-    prisma.concert.findMany.mockResolvedValue([]);
+  it('returns paginated active concerts ordered by createdAt and id', async () => {
+    prisma.concert.findMany.mockReturnValue('findMany-query');
+    prisma.concert.count.mockReturnValue('count-query');
+    prisma.$transaction.mockResolvedValue([[{ id: 1 }], 7]);
 
-    await service.findAll();
+    const result = await service.findAll({ page: 2, limit: 3 });
 
     expect(prisma.concert.findMany).toHaveBeenCalledWith({
       where: { isDelete: false },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: 3,
+      skip: 3,
+    });
+    expect(prisma.concert.count).toHaveBeenCalledWith({
+      where: { isDelete: false },
+    });
+    expect(prisma.$transaction).toHaveBeenCalledWith([
+      'findMany-query',
+      'count-query',
+    ]);
+    expect(result).toEqual({
+      data: [{ id: 1 }],
+      pagination: {
+        page: 2,
+        limit: 3,
+        total: 7,
+        totalPages: 3,
+      },
     });
   });
 
