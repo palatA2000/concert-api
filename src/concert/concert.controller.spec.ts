@@ -67,16 +67,35 @@ describe('ConcertController', () => {
   });
 
   it('delegates findActive to service with user id from request payload', async () => {
-    concertService.findActiveForCustomer.mockResolvedValue([{ id: 1 }]);
+    const query = { page: 1, limit: 10 };
+    concertService.findActiveForCustomer.mockResolvedValue({
+      data: [{ id: 1 }],
+      pagination: {
+        page: 1,
+        limit: 10,
+        total: 1,
+        totalPages: 1,
+      },
+    });
 
-    const result = await controller.findActive({ user: { sub: 9 } });
+    const result = await controller.findActive(query, { user: { sub: 9 } });
 
-    expect(concertService.findActiveForCustomer).toHaveBeenCalledWith(9);
-    expect(result).toEqual([{ id: 1 }]);
+    expect(concertService.findActiveForCustomer).toHaveBeenCalledWith(9, query);
+    expect(result).toEqual({
+      data: [{ id: 1 }],
+      pagination: {
+        page: 1,
+        limit: 10,
+        total: 1,
+        totalPages: 1,
+      },
+    });
   });
 
   it('throws unauthorized when user id is missing in findActive', async () => {
-    expect(() => controller.findActive({})).toThrow(UnauthorizedException);
+    expect(() => controller.findActive({ page: 1, limit: 10 }, {})).toThrow(
+      UnauthorizedException,
+    );
   });
 
   it('delegates findOne to service', async () => {

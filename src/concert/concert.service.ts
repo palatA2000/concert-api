@@ -55,27 +55,48 @@ export class ConcertService {
     };
   }
 
-  async findActiveForCustomer(userId: number) {
-    const concerts = await this.prisma.concert.findMany({
-      where: { isDelete: false },
-      include: {
-        reservations: {
-          where: {
-            userId,
-            status: ReservationStatus.RESERVE,
-          },
-          select: { id: true },
-          take: 1,
-        },
-      },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    });
+  async findActiveForCustomer(userId: number, query: GetConcertsQueryDto) {
+    const page = query.page;
+    const limit = query.limit;
+    const skip = (page - 1) * limit;
 
-    return concerts.map(({ reservations, ...concert }) => ({
-      ...concert,
-      isReserved: reservations.length > 0,
-      isOutOfSeat: concert.availableSeats <= 0,
-    }));
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.concert.findMany({
+        where: { isDelete: false },
+        include: {
+          reservations: {
+            where: {
+              userId,
+              status: ReservationStatus.RESERVE,
+            },
+            select: { id: true },
+            take: 1,
+          },
+        },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: limit,
+        skip,
+      }),
+      this.prisma.concert.count({
+        where: { isDelete: false },
+      }),
+    ]);
+
+    const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
+
+    return {
+      data: rows.map(({ reservations, ...concert }) => ({
+        ...concert,
+        isReserved: reservations.length > 0,
+        isOutOfSeat: concert.availableSeats <= 0,
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+      },
+    };
   }
 
   async findOne(id: number) {

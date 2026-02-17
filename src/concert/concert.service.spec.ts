@@ -87,34 +87,42 @@ describe('ConcertService', () => {
     });
   });
 
-  it('returns active customer concerts with isReserved and isOutOfSeat flags', async () => {
+  it('returns paginated active customer concerts with isReserved and isOutOfSeat flags', async () => {
     const createdAt = new Date('2026-02-17T00:00:00.000Z');
-    prisma.concert.findMany.mockResolvedValue([
-      {
-        id: 1,
-        title: 'A',
-        description: null,
-        totalSeats: 10,
-        availableSeats: 0,
-        isDelete: false,
-        createdAt,
-        updatedAt: createdAt,
-        reservations: [{ id: 99 }],
-      },
-      {
-        id: 2,
-        title: 'B',
-        description: null,
-        totalSeats: 10,
-        availableSeats: 3,
-        isDelete: false,
-        createdAt,
-        updatedAt: createdAt,
-        reservations: [],
-      },
+    prisma.concert.findMany.mockReturnValue('findMany-active-query');
+    prisma.concert.count.mockReturnValue('count-active-query');
+    prisma.$transaction.mockResolvedValue([
+      [
+        {
+          id: 1,
+          title: 'A',
+          description: null,
+          totalSeats: 10,
+          availableSeats: 0,
+          isDelete: false,
+          createdAt,
+          updatedAt: createdAt,
+          reservations: [{ id: 99 }],
+        },
+        {
+          id: 2,
+          title: 'B',
+          description: null,
+          totalSeats: 10,
+          availableSeats: 3,
+          isDelete: false,
+          createdAt,
+          updatedAt: createdAt,
+          reservations: [],
+        },
+      ],
+      8,
     ]);
 
-    const result = await service.findActiveForCustomer(7);
+    const result = await service.findActiveForCustomer(7, {
+      page: 2,
+      limit: 2,
+    });
 
     expect(prisma.concert.findMany).toHaveBeenCalledWith({
       where: { isDelete: false },
@@ -129,19 +137,93 @@ describe('ConcertService', () => {
         },
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: 2,
+      skip: 2,
     });
-    expect(result).toEqual([
-      expect.objectContaining({
-        id: 1,
-        isReserved: true,
-        isOutOfSeat: true,
-      }),
-      expect.objectContaining({
-        id: 2,
-        isReserved: false,
-        isOutOfSeat: false,
-      }),
+    expect(prisma.concert.count).toHaveBeenCalledWith({
+      where: { isDelete: false },
+    });
+    expect(prisma.$transaction).toHaveBeenCalledWith([
+      'findMany-active-query',
+      'count-active-query',
     ]);
+    expect(result).toEqual({
+      data: [
+        expect.objectContaining({
+          id: 1,
+          isReserved: true,
+          isOutOfSeat: true,
+        }),
+        expect.objectContaining({
+          id: 2,
+          isReserved: false,
+          isOutOfSeat: false,
+        }),
+      ],
+      pagination: {
+        page: 2,
+        limit: 2,
+        total: 8,
+        totalPages: 4,
+      },
+    });
+  });
+
+  it('maps isReserved and isOutOfSeat flags for active rows', async () => {
+    const createdAt = new Date('2026-02-17T00:00:00.000Z');
+    prisma.$transaction.mockResolvedValue([
+      [
+        {
+          id: 1,
+          title: 'A',
+          description: null,
+          totalSeats: 10,
+          availableSeats: 0,
+          isDelete: false,
+          createdAt,
+          updatedAt: createdAt,
+          reservations: [{ id: 99 }],
+        },
+        {
+          id: 2,
+          title: 'B',
+          description: null,
+          totalSeats: 10,
+          availableSeats: 3,
+          isDelete: false,
+          createdAt,
+          updatedAt: createdAt,
+          reservations: [],
+        },
+      ],
+      2,
+    ]);
+
+    const result = await service.findActiveForCustomer(7, {
+      page: 1,
+      limit: 10,
+    });
+
+    expect(result).toEqual({
+      data: [
+        expect.objectContaining({
+          id: 1,
+          isReserved: true,
+          isOutOfSeat: true,
+        }),
+        expect.objectContaining({
+          id: 2,
+          isReserved: false,
+          isOutOfSeat: false,
+        }),
+      ],
+      pagination: {
+        page: 1,
+        limit: 10,
+        total: 2,
+        totalPages: 1,
+      },
+    });
   });
 
   it('throws not found when concert does not exist', async () => {

@@ -41,10 +41,13 @@ export class ConcertController extends BaseAuthController {
   }
 
   @Get('active')
-  findActive(@Req() request: RequestWithUserId) {
+  findActive(
+    @Query() query: GetConcertsQueryDto,
+    @Req() request: RequestWithUserId,
+  ) {
     const userId = this.getUserId(request);
 
-    return this.concertService.findActiveForCustomer(userId);
+    return this.concertService.findActiveForCustomer(userId, query);
   }
 
   @Get(':id')
