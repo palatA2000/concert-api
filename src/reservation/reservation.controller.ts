@@ -1,4 +1,8 @@
 import {
+  BaseAuthController,
+  type RequestWithUserId,
+} from '../common/base-auth.controller';
+import {
   Body,
   Controller,
   Get,
@@ -8,7 +12,6 @@ import {
   Post,
   Query,
   Req,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -17,16 +20,12 @@ import { CreateReservationDto } from './dto/create-reservation.dto';
 import { GetReservationHistoryDto } from './dto/get-reservation-history.dto';
 import { ReservationService } from './reservation.service';
 
-type RequestWithUser = {
-  user?: {
-    sub?: number;
-  };
-};
-
 @UseGuards(JwtAuthGuard)
 @Controller('reservations')
-export class ReservationController {
-  constructor(private readonly reservationService: ReservationService) {}
+export class ReservationController extends BaseAuthController {
+  constructor(private readonly reservationService: ReservationService) {
+    super();
+  }
 
   @UseGuards(AdminRoleGuard)
   @Get('summary')
@@ -41,7 +40,10 @@ export class ReservationController {
   }
 
   @Post()
-  reserve(@Body() dto: CreateReservationDto, @Req() request: RequestWithUser) {
+  reserve(
+    @Body() dto: CreateReservationDto,
+    @Req() request: RequestWithUserId,
+  ) {
     const userId = this.getUserId(request);
 
     return this.reservationService.reserve(dto.concertId, userId);
@@ -50,20 +52,10 @@ export class ReservationController {
   @Patch('concerts/:concertId/cancel')
   cancel(
     @Param('concertId', ParseIntPipe) concertId: number,
-    @Req() request: RequestWithUser,
+    @Req() request: RequestWithUserId,
   ) {
     const userId = this.getUserId(request);
 
     return this.reservationService.cancel(concertId, userId);
-  }
-
-  private getUserId(request: RequestWithUser) {
-    const userId = request.user?.sub;
-
-    if (!userId) {
-      throw new UnauthorizedException('Invalid token payload');
-    }
-
-    return userId;
   }
 }
