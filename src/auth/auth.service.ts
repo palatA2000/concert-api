@@ -88,6 +88,25 @@ export class AuthService {
     };
   }
 
+  async me(userId: number) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    return user;
+  }
+
   private async signToken(userId: number, email: string, role: UserRole) {
     return this.jwtService.signAsync({ sub: userId, email, role });
   }

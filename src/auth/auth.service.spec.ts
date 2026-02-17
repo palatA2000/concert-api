@@ -195,4 +195,37 @@ describe('AuthService', () => {
       },
     });
   });
+
+  it('returns current user profile by id', async () => {
+    const createdAt = new Date('2026-02-17T00:00:00.000Z');
+    const user = {
+      id: 9,
+      email: 'user@example.com',
+      name: 'John',
+      role: UserRole.CUSTOMER,
+      createdAt,
+    };
+
+    prisma.user.findUnique.mockResolvedValue(user);
+
+    const result = await service.me(9);
+
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { id: 9 },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+    expect(result).toEqual(user);
+  });
+
+  it('throws unauthorized exception when current user does not exist', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+
+    await expect(service.me(999)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
 });
