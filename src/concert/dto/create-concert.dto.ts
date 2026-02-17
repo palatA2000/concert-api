@@ -1,7 +1,15 @@
-import { IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class CreateConcertDto {
   @IsString()
+  @IsNotEmpty()
   @MaxLength(255)
   title: string;
 
