@@ -123,7 +123,9 @@ describe('ConcertService', () => {
   it('throws not found when concert does not exist', async () => {
     prisma.concert.findUnique.mockResolvedValue(null);
 
-    await expect(service.findOne(999)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.findOne(999)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('updates concert and recalculates available seats', async () => {

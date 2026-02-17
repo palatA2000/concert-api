@@ -109,7 +109,11 @@ describe('ReservationService', () => {
     prisma.concertReserveTransaction.count
       .mockReturnValueOnce('reserve-count-query')
       .mockReturnValueOnce('cancel-count-query');
-    prisma.$transaction.mockResolvedValue([{ _sum: { totalSeats: 100 } }, 60, 5]);
+    prisma.$transaction.mockResolvedValue([
+      { _sum: { totalSeats: 100 } },
+      60,
+      5,
+    ]);
 
     const result = await service.getSummary();
 
@@ -139,7 +143,9 @@ describe('ReservationService', () => {
     };
     prisma.$transaction.mockImplementation((callback) => callback(tx));
 
-    await expect(service.reserve(1, 10)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.reserve(1, 10)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('throws conflict when reservation already exists with reserve status', async () => {
@@ -158,7 +164,9 @@ describe('ReservationService', () => {
     };
     prisma.$transaction.mockImplementation((callback) => callback(tx));
 
-    await expect(service.reserve(1, 10)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.reserve(1, 10)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('throws bad request when no seats are available', async () => {
@@ -255,7 +263,9 @@ describe('ReservationService', () => {
     };
     prisma.$transaction.mockImplementation((callback) => callback(tx));
 
-    await expect(service.cancel(1, 10)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.cancel(1, 10)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('throws bad request when reservation already cancelled', async () => {
