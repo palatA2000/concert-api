@@ -12,7 +12,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AdminRoleGuard } from '../auth/guards/admin-role.guard';
 import { CreateReservationDto } from './dto/create-reservation.dto';
+import { GetReservationHistoryDto } from './dto/get-reservation-history.dto';
 import { ReservationService } from './reservation.service';
 
 type RequestWithUser = {
@@ -25,6 +27,18 @@ type RequestWithUser = {
 @Controller('reservations')
 export class ReservationController {
   constructor(private readonly reservationService: ReservationService) {}
+
+  @UseGuards(AdminRoleGuard)
+  @Get('summary')
+  summary() {
+    return this.reservationService.getSummary();
+  }
+
+  @UseGuards(AdminRoleGuard)
+  @Get('history')
+  history(@Query() query: GetReservationHistoryDto) {
+    return this.reservationService.getTransactionHistory(query);
+  }
 
   @Post()
   reserve(@Body() dto: CreateReservationDto, @Req() request: RequestWithUser) {
